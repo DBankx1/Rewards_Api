@@ -3,6 +3,8 @@ module Api
     module Auth
       class RegistrationsController < Devise::RegistrationsController
         include RackSessionFix
+        include ApiResponse
+
         respond_to :json
         skip_before_action :authenticate_api_v1_user!, only: [ :create ], raise: false
 
@@ -14,7 +16,7 @@ module Api
 
         def respond_with(resource, _opts = {})
           if resource.persisted?
-            render json: {
+            render_created(
               data: {
                 id:             resource.id,
                 email:          resource.email,
@@ -22,12 +24,9 @@ module Api
                 points_balance: resource.points_balance
               },
               message: "Account created successfully"
-            }, status: :created
+            )
           else
-            render json: {
-              error:   "Registration failed",
-              details: resource.errors.full_messages
-            }, status: :unprocessable_entity
+            render_validation_error(resource, message: "Registration failed")
           end
         end
       end

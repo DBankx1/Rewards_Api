@@ -1,6 +1,6 @@
 module Redemptions
   class CreateService < ApplicationService
-    Result = Struct.new(:success?, :redemption, :error, keyword_init: true)
+    Result = Struct.new(:success?, :redemption, :error, :error_code, keyword_init: true)
 
     def initialize(user:, reward:, idempotency_key:)
       @user            = user
@@ -10,7 +10,7 @@ module Redemptions
 
     def call
       existing = Redemption.find_by(idempotency_key: @idempotency_key)
-      return Result.new(success?: existing.status_completed?, redemption: existing, error: existing.failure_reason) if existing
+      return Result.new(success?: existing.status_completed?, redemption: existing, error: existing.failure_reason, error_code: existing.status_completed? ? nil : "PREVIOUS_FAILURE") if existing
 
       redemption = nil
 
@@ -36,14 +36,15 @@ module Redemptions
       # Enqueue async fulfillment AFTER the transaction commits
       RedemptionFulfillmentJob.perform_later(redemption.id)
 
-      Result.new(success?: true, redemption: redemption.reload, error: nil)
+      Result.new(success?: true, redemption: redemption.reload, error: nil, error_code: nil)
 
     rescue InsufficientPointsError, RewardUnavailableError => e
-      Result.new(success?: false, redemption: nil, error: e.message)
+      error_code = e.is_a?(InsufficientPointsError) ? "INSUFFICIENT_POINTS" : "REWARD_UNAVAILABLE"
+      Result.new(success?: false, redemption: nil, error: e.message, error_code: error_code)
     rescue ActiveRecord::StaleObjectError
       retry
     rescue ActiveRecord::RecordInvalid => e
-      Result.new(success?: false, redemption: nil, error: e.message)
+      Result.new(success?: false, redemption: nil, error: e.message, error_code: "VALIDATION_ERROR")
     end
 
     private

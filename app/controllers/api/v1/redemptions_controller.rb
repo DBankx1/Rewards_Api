@@ -6,10 +6,7 @@ module Api
           current_api_v1_user.redemptions.history.includes(:reward),
           limit: params.fetch(:per_page, 20)
         )
-        render json: {
-          data: redemptions,
-          meta: pagination_meta(pagy)
-        }
+        render_success(data: redemptions, meta: pagination_meta(pagy))
       end
 
       def create
@@ -22,15 +19,15 @@ module Api
         )
 
         if result.success?
-          render json: result.redemption, status: :created
+          render_created(data: result.redemption)
         else
-          render json: { error: result.error }, status: :unprocessable_entity
+          render_error(code: result.error_code || "REDEMPTION_FAILED", message: result.error, status: :unprocessable_entity)
         end
       end
 
       def show
         redemption = current_api_v1_user.redemptions.find(params[:id])
-        render json: redemption
+        render_success(data: redemption)
       end
 
       private

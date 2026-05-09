@@ -97,7 +97,7 @@ RSpec.describe "Api::V1::Rewards", type: :request do
 
         it "returns the reward" do
           expect(response).to have_http_status(:ok)
-          reward = JSON.parse(response.body)
+          reward = JSON.parse(response.body)["data"]
           expect(reward["id"]).to eq(available_reward.id)
           expect(reward["name"]).to eq(available_reward.name)
         end

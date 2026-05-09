@@ -3,7 +3,7 @@ module Api
     module Users
       class ProfilesController < Api::V1::BaseController
         def show
-          render json: current_api_v1_user
+          render_success(data: current_api_v1_user)
         end
       end
     end

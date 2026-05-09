@@ -55,8 +55,8 @@ RSpec.describe "Api::V1::Categories", type: :request do
         it "returns the category" do
           expect(response).to have_http_status(:ok)
           category = JSON.parse(response.body)
-          expect(category["id"]).to eq(active_category.id)
-          expect(category["name"]).to eq(active_category.name)
+          expect(category["data"]["id"]).to eq(active_category.id)
+          expect(category["data"]["name"]).to eq(active_category.name)
         end
       end
 

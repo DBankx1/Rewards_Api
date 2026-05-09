@@ -2,15 +2,16 @@ module Api
   module V1
     class BaseController < ApplicationController
       include Pagy::Method
+      include ApiResponse
 
       before_action :authenticate_api_v1_user!
 
       rescue_from ActiveRecord::RecordNotFound do |e|
-        render json: { error: "Not found", message: e.message }, status: :not_found
+        render_error(code: "NOT_FOUND", message: e.message, status: :not_found)
       end
 
       rescue_from ActionController::ParameterMissing do |e|
-        render json: { error: "Bad request", message: e.message }, status: :bad_request
+        render_error(code: "BAD_REQUEST", message: e.message, status: :bad_request)
       end
 
       private

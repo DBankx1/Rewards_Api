@@ -71,7 +71,7 @@ RSpec.describe "Api::V1::Redemptions", type: :request do
         end
 
         it "returns the redemption" do
-          redemption = JSON.parse(response.body)
+          redemption = JSON.parse(response.body)["data"]
           expect(redemption["user_id"]).to eq(user.id)
           expect(redemption["reward_id"]).to eq(reward.id)
           expect(redemption["status"]).to eq("processing")
@@ -101,8 +101,8 @@ RSpec.describe "Api::V1::Redemptions", type: :request do
         end
 
         it "returns error message" do
-          error = JSON.parse(response.body)["error"]
-          expect(error).to match(/insufficient points/i)
+          error = JSON.parse(response.body)["error"]["message"]
+          expect(error).to match(/Insufficient points/i)
         end
 
         it "does not deduct points" do
@@ -121,8 +121,8 @@ RSpec.describe "Api::V1::Redemptions", type: :request do
         end
 
         it "returns error message" do
-          error = JSON.parse(response.body)["error"]
-          expect(error).to match(/unavailable/i)
+          error = JSON.parse(response.body)["error"]["message"]
+          expect(error).to match(/Reward is unavailable/i)
         end
       end
 
@@ -168,9 +168,9 @@ RSpec.describe "Api::V1::Redemptions", type: :request do
 
         it "returns the redemption" do
           expect(response).to have_http_status(:ok)
-          data = JSON.parse(response.body)
-          expect(data["id"]).to eq(redemption.id)
-          expect(data["user_id"]).to eq(user.id)
+          redemption = JSON.parse(response.body)["data"]
+          expect(redemption["id"]).to eq(redemption.id)
+          expect(redemption["user_id"]).to eq(user.id)
         end
       end
 

@@ -11,15 +11,12 @@ module Api
 
         pagy, rewards = pagy(:offset, rewards, limit: params.fetch(:per_page, 20))
 
-        render json: {
-          data: rewards,
-          meta: pagination_meta(pagy)
-        }
+        render_success(data: rewards, meta: pagination_meta(pagy))
       end
 
       def show
         reward = Reward.available.find(params[:id])
-        render json: reward
+        render_success(data: reward)
       end
     end
   end

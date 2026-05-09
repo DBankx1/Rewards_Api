@@ -3,6 +3,8 @@ module Api
     module Auth
       class SessionsController < Devise::SessionsController
         include RackSessionFix
+        include ApiResponse
+
         respond_to :json
         skip_before_action :authenticate_api_v1_user!, only: [ :create ], raise: false
         skip_before_action :verify_signed_out_user, raise: false
@@ -11,22 +13,20 @@ module Api
           user = User.find_by(email: sign_in_params[:email].to_s.downcase.strip)
 
           if user.nil?
-            return render json: { error: "Invalid email or password" }, status: :unauthorized
+            return render_unauthorized(message: "Invalid email or password")
           end
 
           if user.access_locked?
-            return render json: locked_response(user), status: :locked
+            return render_locked_error(user)
           end
 
-          # valid_for_authentication? wraps valid_password? and handles
-          # increment, lock, and reset automatically via Devise::Lockable
           authenticated = user.valid_for_authentication? do
             user.valid_password?(sign_in_params[:password])
           end
 
           if authenticated
             sign_in(resource_name, user)
-            render json: {
+            render_success(
               data: {
                 id:             user.id,
                 email:          user.email,
@@ -34,7 +34,7 @@ module Api
                 points_balance: user.points_balance
               },
               message: "Logged in successfully"
-            }, status: :ok
+            )
 
           else
             # can add rate limit option here with rack attack
@@ -42,22 +42,22 @@ module Api
             user.reload
 
             if user.access_locked?
-              render json: locked_response(user), status: :locked
+              render_locked_error(user)
             else
               attempts_left = Devise.maximum_attempts - user.failed_attempts
-              render json: {
-                error:         "Invalid email or password",
-                attempts_left: [ attempts_left, 0 ].max
-              }, status: :unauthorized
+              render_error(
+                code: "INVALID_CREDENTIALS",
+                message: "Invalid email or password",
+                details: { attempts_left: [ attempts_left, 0 ].max },
+                status: :unauthorized
+              )
             end
           end
         end
 
         def destroy
           signed_out = (Devise.sign_out_all_scopes ? sign_out : sign_out(resource_name))
-          render json: {
-            message: signed_out ? "Logged out successfully" : "Nothing to log out"
-          }, status: :ok
+          render_success(message: signed_out ? "Logged out successfully" : "Nothing to log out")
         end
 
         private
@@ -66,21 +66,27 @@ module Api
           params.require(:user).permit(:email, :password)
         end
 
-        def locked_response(user)
+        def render_locked_error(user)
           if Devise.unlock_strategy == :time && user.locked_at.present?
             unlock_at    = user.locked_at + Devise.unlock_in
             seconds_left = [ (unlock_at - Time.current).ceil, 0 ].max
-            {
-              error:      "Account locked due to too many failed attempts",
-              locked_at:  user.locked_at,
-              unlock_at:  unlock_at,
-              retry_in:   seconds_left
-            }
+            render_error(
+              code: "ACCOUNT_LOCKED",
+              message: "Account locked due to too many failed attempts",
+              details: {
+                locked_at: user.locked_at,
+                unlock_at: unlock_at,
+                retry_in: seconds_left
+              },
+              status: :locked
+            )
           else
-            {
-              error:     "Account locked due to too many failed attempts",
-              locked_at: user.locked_at
-            }
+            render_error(
+              code: "ACCOUNT_LOCKED",
+              message: "Account locked due to too many failed attempts",
+              details: { locked_at: user.locked_at },
+              status: :locked
+            )
           end
         end
       end
