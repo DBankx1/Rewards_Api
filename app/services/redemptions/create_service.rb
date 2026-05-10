@@ -38,11 +38,13 @@ module Redemptions
 
       Result.new(success?: true, redemption: redemption.reload, error: nil, error_code: nil)
 
-    rescue InsufficientPointsError, RewardUnavailableError => e
-      error_code = e.is_a?(InsufficientPointsError) ? "INSUFFICIENT_POINTS" : "REWARD_UNAVAILABLE"
+    rescue AccountLockedError, InsufficientPointsError, RewardUnavailableError => e
+      error_code = case e
+                   when AccountLockedError      then "ACCOUNT_LOCKED"
+                   when InsufficientPointsError then "INSUFFICIENT_POINTS"
+                   when RewardUnavailableError  then "REWARD_UNAVAILABLE"
+                   end
       Result.new(success?: false, redemption: nil, error: e.message, error_code: error_code)
-    rescue ActiveRecord::StaleObjectError
-      retry
     rescue ActiveRecord::RecordInvalid => e
       Result.new(success?: false, redemption: nil, error: e.message, error_code: "VALIDATION_ERROR")
     end
@@ -50,8 +52,9 @@ module Redemptions
     private
 
     def validate_redemption!
+      # Account lock check must come first — a locked user must not redeem even with a live JWT
+      raise AccountLockedError,      "Account is locked"    if @user.access_locked?
       raise InsufficientPointsError, "Insufficient points" unless @user.sufficient_points?(@reward.points_cost)
-      raise RewardUnavailableError,  "Reward is unavailable" unless @reward.status_active? && @reward.in_stock?
     end
 
     def deduct_points!(redemption)
@@ -69,17 +72,21 @@ module Redemptions
       )
     end
 
+    # Availability check lives inside the reward lock so that status and stock are read
+    # from a fresh DB snapshot under exclusive access, preventing a TOCTOU race where
+    # another thread could exhaust stock between our check and the decrement.
     def decrement_stock!
-      return if @reward.stock_quantity.nil?
       @reward.with_lock do
-        raise RewardUnavailableError, "Reward just sold out" if @reward.stock_quantity <= 0
+        raise RewardUnavailableError, "Reward is unavailable" unless @reward.status_active? && @reward.in_stock?
+        return if @reward.stock_quantity.nil?
+
         @reward.decrement!(:stock_quantity)
         @reward.update!(status: :out_of_stock) if @reward.stock_quantity.zero?
       end
     end
   end
 
-
+  AccountLockedError      = Class.new(StandardError)
   InsufficientPointsError = Class.new(StandardError)
   RewardUnavailableError  = Class.new(StandardError)
 end

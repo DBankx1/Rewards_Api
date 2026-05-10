@@ -11,7 +11,7 @@ module Api
 
         pagy, rewards = pagy(:offset, rewards, limit: params.fetch(:per_page, 20))
 
-        render_success(data: rewards, meta: pagination_meta(pagy))
+        render_list(data: rewards, meta: pagination_meta(pagy))
       end
 
       def show

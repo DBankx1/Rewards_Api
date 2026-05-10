@@ -37,7 +37,6 @@ module Api
             )
 
           else
-            # can add rate limit option here with rack attack
 
             user.reload
 
@@ -56,6 +55,9 @@ module Api
         end
 
         def destroy
+          # Non-raising authenticate so Warden has an active user to sign out.
+          # sign_out returns false for stateless JWT unless we authenticate first.
+          warden.authenticate(scope: resource_name)
           signed_out = (Devise.sign_out_all_scopes ? sign_out : sign_out(resource_name))
           render_success(message: signed_out ? "Logged out successfully" : "Nothing to log out")
         end

@@ -168,9 +168,9 @@ RSpec.describe "Api::V1::Redemptions", type: :request do
 
         it "returns the redemption" do
           expect(response).to have_http_status(:ok)
-          redemption = JSON.parse(response.body)["data"]
-          expect(redemption["id"]).to eq(redemption.id)
-          expect(redemption["user_id"]).to eq(user.id)
+          data = JSON.parse(response.body)["data"]
+          expect(data["id"]).to eq(redemption.id)
+          expect(data["user_id"]).to eq(user.id)
         end
       end
 

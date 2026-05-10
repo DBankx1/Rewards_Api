@@ -1,11 +1,6 @@
 module ApiResponse
   extend ActiveSupport::Concern
 
-  # Standard success response
-  # @param data [Object] The main data payload
-  # @param message [String] Optional success message
-  # @param meta [Hash] Optional metadata (e.g., pagination info)
-  # @param status [Symbol] HTTP status code (default: :ok)
   def render_success(data: nil, message: nil, meta: nil, status: :ok)
     response = { success: true }
     response[:data] = data if data.present?
@@ -14,11 +9,6 @@ module ApiResponse
     render json: response, status: status
   end
 
-  # Standard error response
-  # @param code [String] Error code for programmatic handling
-  # @param message [String] Human-readable error message
-  # @param details [Array<String>] Optional detailed error messages
-  # @param status [Symbol] HTTP status code (default: :unprocessable_entity)
   def render_error(code: nil, message: nil, details: nil, status: :unprocessable_entity)
     error_hash = {}
     error_hash[:code] = code if code.present?
@@ -27,7 +17,11 @@ module ApiResponse
     render json: { success: false, error: error_hash }, status: status
   end
 
-  # Convenience methods for common responses
+  def render_list(data:, meta: nil)
+    response = { success: true, data: data }
+    response[:meta] = meta if meta.present?
+    render json: response, status: :ok
+  end
 
   def render_created(data: nil, message: "Resource created successfully")
     render_success(data: data, message: message, status: :created)

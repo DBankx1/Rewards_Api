@@ -4,7 +4,7 @@ A production-grade RESTful API for rewards redemption.
 
 ---
 
-## Technoloy Stack
+## Technology Stack
 
 | Concern         | Technology                     |
 | --------------- | ------------------------------ |
@@ -120,3 +120,10 @@ SolidQueue picks up the job
 **Queue**: The job runs on the `redemptions` queue, isolating it from other job types.
 
 ---
+
+## Things missing
+
+- Ways for users to reverse redemption
+- Ways for users to top-up points
+- No dead-letter handling - failed jobs after 3 attempts just disappear
+- No use of json serializer

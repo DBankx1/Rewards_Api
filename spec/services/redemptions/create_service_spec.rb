@@ -41,6 +41,10 @@ RSpec.describe Redemptions::CreateService do
       expect(result.error).to match(/insufficient points/i)
     end
 
+    it "returns INSUFFICIENT_POINTS error code" do
+      expect(result.error_code).to eq("INSUFFICIENT_POINTS")
+    end
+
     it "does not change the user balance" do
       expect { result }.not_to change { user.reload.points_balance }
     end
@@ -51,6 +55,35 @@ RSpec.describe Redemptions::CreateService do
 
     it "returns a failed result" do
       expect(result.success?).to be false
+    end
+
+    it "returns REWARD_UNAVAILABLE error code" do
+      expect(result.error_code).to eq("REWARD_UNAVAILABLE")
+    end
+  end
+
+  context "when the user account is locked" do
+    # locked_at within the 30-minute unlock window makes access_locked? return true
+    let(:user) { create(:user, points_balance: 5_000, locked_at: 1.minute.ago, failed_attempts: 5) }
+
+    it "returns a failed result" do
+      expect(result.success?).to be false
+    end
+
+    it "returns ACCOUNT_LOCKED error code" do
+      expect(result.error_code).to eq("ACCOUNT_LOCKED")
+    end
+
+    it "returns a descriptive error message" do
+      expect(result.error).to match(/account is locked/i)
+    end
+
+    it "does not deduct points from the locked user" do
+      expect { result }.not_to change { user.reload.points_balance }
+    end
+
+    it "does not create a redemption record" do
+      expect { result }.not_to change(Redemption, :count)
     end
   end
 
@@ -64,7 +97,7 @@ RSpec.describe Redemptions::CreateService do
     it "does not double-deduct points" do
       expect {
         2.times { described_class.call(user: user, reward: reward, idempotency_key: key) }
-      }.to change { user.reload.points_balance }.by(-1_000)  # only once
+      }.to change { user.reload.points_balance }.by(-1_000)  # deducted only once
     end
   end
 end

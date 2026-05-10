@@ -45,9 +45,7 @@ end
 # Auth
 gem "devise"
 gem "devise-jwt"
-
-# Serialization
-gem "jsonapi-serializer"
+gem "rack-attack"
 
 gem "good_job"
 

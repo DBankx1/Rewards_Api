@@ -3,7 +3,7 @@ module Api
     class CategoriesController < BaseController
       def index
         pagy, categories = pagy(:offset, Category.active, limit: params.fetch(:per_page, 20))
-        render_success(data: categories, meta: pagination_meta(pagy))
+        render_list(data: categories, meta: pagination_meta(pagy))
       end
 
       def show
